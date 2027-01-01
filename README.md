@@ -51,9 +51,13 @@ The tests use a fake server in `test/support/`, so no backend is needed.
 ## Release
 
 ```bash
-flutter build appbundle --dart-define=API_URL=https://your-server
-flutter build ipa --dart-define=API_URL=https://your-server
+flutter build apk --release --dart-define-from-file=config/production.json
+flutter build appbundle --dart-define-from-file=config/production.json
+flutter build ipa --dart-define-from-file=config/production.json
 ```
+
+`config/production.json` holds the public server address. It is built into the app, so after
+changing it, build and install the app again.
 
 Before the first release: the Android release build is still signed with the debug key, and the
 app icon is still Flutter's.
