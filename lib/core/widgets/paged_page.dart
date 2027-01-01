@@ -13,6 +13,7 @@ class PagedPage<T> extends StatelessWidget {
     required this.onLoadMore,
     required this.itemBuilder,
     required this.empty,
+    this.hasFloatingButton = false,
     super.key,
   });
 
@@ -21,6 +22,7 @@ class PagedPage<T> extends StatelessWidget {
   final VoidCallback onLoadMore;
   final Widget Function(T item) itemBuilder;
   final Widget empty;
+  final bool hasFloatingButton;
 
   @override
   Widget build(BuildContext context) =>
@@ -32,6 +34,7 @@ class PagedPage<T> extends StatelessWidget {
           child: AsyncPage(
             value: value,
             onRefresh: onRefresh,
+            hasFloatingButton: hasFloatingButton,
             slivers: (list) {
               final items = list.pages.items;
               if (items.isEmpty) {

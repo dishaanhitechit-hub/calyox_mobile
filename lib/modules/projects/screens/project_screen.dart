@@ -5,7 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/permissions/permissions.dart';
 import '../../../core/widgets/async_page.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dates.dart';
+import '../../../core/format/dates.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/project.dart';
 import '../providers/project_providers.dart';
@@ -30,7 +30,7 @@ class ProjectScreen extends ConsumerWidget {
         value: ref.watch(projectProvider(projectId)),
         onRefresh: () {
           ref
-            ..invalidate(permissionsProvider)
+            ..invalidate(permissionsOfProvider)
             ..invalidate(projectMembersProvider(projectId));
           return ref.refresh(projectProvider(projectId).future);
         },

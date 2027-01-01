@@ -27,7 +27,8 @@ class AuthInterceptor extends Interceptor {
   ) async {
     if (options.extra[public] == true) return handler.next(options);
 
-    // A repeated request keeps the company it was made for.
+    // A request can name another company than the selected one, and a repeated
+    // request keeps the company it was made for.
     final companyId = _context.companyId;
     if (companyId != null) {
       options.headers.putIfAbsent(companyHeader, () => companyId);
@@ -77,6 +78,8 @@ class AuthInterceptor extends Interceptor {
     try {
       await _tokens.refresh(rejected: options.extra[_token] as String?);
       options.extra[_repeated] = true;
+      // A form with a file can be sent only once, so send a copy.
+      if (options.data case final FormData form) options.data = form.clone();
       handler.resolve(await _dio.fetch<dynamic>(options));
     } on Object catch (error) {
       handler.reject(_failure(options, error));

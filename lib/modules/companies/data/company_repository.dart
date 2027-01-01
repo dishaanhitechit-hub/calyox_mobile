@@ -15,7 +15,7 @@ class CompanyRepository {
         '/api/companies',
         CompanyRef.fromJson,
         page: page,
-        search: search,
+        query: {'q': search},
       );
 }
 

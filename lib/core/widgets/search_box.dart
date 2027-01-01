@@ -56,6 +56,7 @@ class _SearchBoxState extends State<SearchBox> {
           onSubmitted: _searchNow,
           textInputAction: TextInputAction.search,
           autocorrect: false,
+          textAlignVertical: TextAlignVertical.center,
           maxLength: 100, // the server's limit
           decoration: InputDecoration(
             hintText: widget.hint,

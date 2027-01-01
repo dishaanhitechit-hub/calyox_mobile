@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/async_page.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dates.dart';
+import '../../../core/format/dates.dart';
 import '../data/profile_repository.dart';
 import '../data/signed_in_device.dart';
 import '../providers/devices_provider.dart';

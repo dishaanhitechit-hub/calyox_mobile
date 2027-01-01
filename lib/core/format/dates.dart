@@ -15,3 +15,11 @@ String formatDateTime(DateTime moment) {
   final half = local.hour < 12 ? 'AM' : 'PM';
   return '${formatDate(local)}, $hour:$minute $half';
 }
+
+/// A calendar day as the server writes it, such as `2026-01-05`.
+String toDay(DateTime date) =>
+    '${date.year}-${'${date.month}'.padLeft(2, '0')}'
+    '-${'${date.day}'.padLeft(2, '0')}';
+
+String? formatDay(String? day) =>
+    day == null ? null : formatDate(DateTime.parse(day));

@@ -57,29 +57,28 @@ void main() {
     expect(error.correlationId, 'ref-1');
   });
 
-  test('reads both shapes of field errors', () {
-    final format = failure(
+  test('reads the messages of fields and of lines', () {
+    final reply = failure(
       422,
       'VALIDATION_ERROR',
       fields: {
-        'json': {
-          'email': ['Not a valid email address.'],
-        },
+        'email': ['Not valid.', 'Try again.'],
+        'items.0.quantity': ['Too small.'],
       },
     );
-    final rule = failure(
-      422,
-      'VALIDATION_ERROR',
-      fields: {
-        'current_password': ['This password is wrong.', 'Try again.'],
-      },
-    );
-    expect(fromReply(422, format.body).fields, {
-      'email': 'Not a valid email address.',
+    expect(fromReply(422, reply.body).fields, {
+      'email': 'Not valid. Try again.',
+      'items.0.quantity': 'Too small.',
     });
-    expect(fromReply(422, rule.body).fields, {
-      'current_password': 'This password is wrong. Try again.',
-    });
+  });
+
+  test('knows which answers mean that something newer must be read', () {
+    bool outdated(String code) =>
+        fromReply(409, failure(409, code).body).isOutdated;
+    expect(outdated('CONFLICT'), isTrue);
+    expect(outdated('REVISION_CHANGED'), isTrue);
+    expect(outdated('DATA_CONFLICT'), isFalse);
+    expect(outdated('QUANTITY_EXCEEDS_BALANCE'), isFalse);
   });
 
   test('hides technical server messages', () {

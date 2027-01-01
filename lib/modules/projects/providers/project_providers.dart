@@ -6,26 +6,27 @@ import '../../../core/network/paged_notifier.dart';
 import '../data/project.dart';
 import '../data/project_repository.dart';
 
-/// Projects of the selected company. The argument is the search text.
+/// The company is part of the question, so that the projects of one company
+/// never show in another while the new ones load.
+typedef ProjectQuery = ({SessionScope scope, String search});
+
 final projectListProvider = AsyncNotifierProvider.autoDispose
-    .family<ProjectListNotifier, PagedList<Project>, String>(
+    .family<ProjectListNotifier, PagedList<Project>, ProjectQuery>(
       ProjectListNotifier.new,
     );
 
 class ProjectListNotifier extends PagedNotifier<Project> {
-  ProjectListNotifier(this.search);
+  ProjectListNotifier(this.query);
 
-  final String search;
-
-  @override
-  Future<PagedList<Project>> build() {
-    ref.requireScope();
-    return loadFirst();
-  }
+  final ProjectQuery query;
 
   @override
-  Future<Paged<Project>> fetch(int page) =>
-      ref.read(projectRepositoryProvider).list(page: page, search: search);
+  Future<PagedList<Project>> build() => loadFirst();
+
+  @override
+  Future<Paged<Project>> fetch(int page) => ref
+      .read(projectRepositoryProvider)
+      .list(page: page, search: query.search, companyId: query.scope.companyId);
 
   @override
   String idOf(Project item) => item.id;

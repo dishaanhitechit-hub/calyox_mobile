@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:clayox_mobile/app.dart';
 import 'package:clayox_mobile/core/app_config.dart';
+import 'package:clayox_mobile/core/files/file_tools.dart';
 import 'package:clayox_mobile/core/network/network_providers.dart';
 import 'package:clayox_mobile/core/storage/session_store.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart' hide Route;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,7 +48,8 @@ Never offline(RequestOptions request) => throw DioException.connectionError(
 );
 
 /// Answers requests in place of the backend. Routes are `'GET /api/...'`.
-/// Its sign-in works like the real one: each refresh token works once.
+/// Its sign-in works like the real one: each refresh token is replaced, and
+/// the old one works only until the new access token is used.
 class FakeServer implements HttpClientAdapter {
   FakeServer() {
     routes.addAll({
@@ -55,6 +58,7 @@ class FakeServer implements HttpClientAdapter {
       'POST /api/auth/logout': (_) => ok({'ok': true}),
       'GET /api/auth/me': (_) => ok(me()),
       'GET /api/permissions/mine': (_) => ok(permissions()),
+      'GET /api/approvals/inbox': (_) => page([]),
       'GET /api/projects': (_) => page([project(1), project(2)]),
     });
   }
@@ -65,11 +69,14 @@ class FakeServer implements HttpClientAdapter {
   String? _validAccess;
   String? _validRefresh;
 
+  /// The token before, which works until the new access token is used.
+  String? _unconfirmed;
+
   /// Ends the access token, as after 15 minutes.
   void expireAccess() => _validAccess = null;
 
   /// Ends the whole sign-in on the server.
-  void endSession() => _validAccess = _validRefresh = null;
+  void endSession() => _validAccess = _validRefresh = _unconfirmed = null;
 
   /// A sign-in that was saved before the app started.
   String savedRefreshToken() => _validRefresh = 'refresh-saved';
@@ -92,8 +99,12 @@ class FakeServer implements HttpClientAdapter {
   }
 
   Reply _refresh(RequestOptions request) {
-    if ((request.data as Map)['refresh_token'] == _validRefresh) {
-      return _newTokens();
+    final sent = (request.data as Map)['refresh_token'];
+    if (sent == _validRefresh || sent == _unconfirmed) {
+      final previous = sent as String;
+      final reply = _newTokens();
+      _unconfirmed = previous;
+      return reply;
     }
     endSession();
     return failure(401, 'SESSION_ENDED');
@@ -119,9 +130,13 @@ class FakeServer implements HttpClientAdapter {
         _public.contains(options.path) ||
         (_validAccess != null &&
             options.headers['Authorization'] == 'Bearer $_validAccess');
+    if (allowed && !_public.contains(options.path)) _unconfirmed = null;
     final reply = !allowed
         ? failure(401, 'TOKEN_EXPIRED')
         : await route?.call(options) ?? failure(404, 'NOT_FOUND');
+    if (reply.body case final List<int> bytes) {
+      return ResponseBody.fromBytes(bytes, reply.status);
+    }
     return ResponseBody.fromString(
       jsonEncode(reply.body),
       reply.status,
@@ -209,7 +224,11 @@ Map<String, Object?> project(int number) => {
   'row_version': 1,
 };
 
-ProviderContainer container(FakeServer server, MemoryStore store) {
+ProviderContainer container(
+  FakeServer server,
+  MemoryStore store, {
+  FakeFiles? files,
+}) {
   final result = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
@@ -218,6 +237,7 @@ ProviderContainer container(FakeServer server, MemoryStore store) {
       ),
       sessionStoreProvider.overrideWithValue(store),
       httpAdapterProvider.overrideWithValue(server),
+      fileToolsProvider.overrideWithValue(files ?? FakeFiles()),
     ],
   );
   addTearDown(result.dispose);
@@ -228,9 +248,10 @@ extension PumpApp on WidgetTester {
   /// Starts the whole app against [server].
   Future<ProviderContainer> pumpApp(
     FakeServer server,
-    MemoryStore store,
-  ) async {
-    final scope = container(server, store);
+    MemoryStore store, {
+    FakeFiles? files,
+  }) async {
+    final scope = container(server, store, files: files);
     await pumpWidget(
       UncontrolledProviderScope(container: scope, child: const ClayoxApp()),
     );
@@ -239,6 +260,59 @@ extension PumpApp on WidgetTester {
   }
 
   /// Starts the app with a saved sign-in.
-  Future<ProviderContainer> pumpSignedIn(FakeServer server) =>
-      pumpApp(server, MemoryStore(token: server.savedRefreshToken()));
+  Future<ProviderContainer> pumpSignedIn(
+    FakeServer server, {
+    FakeFiles? files,
+  }) => pumpApp(
+    server,
+    MemoryStore(token: server.savedRefreshToken()),
+    files: files,
+  );
+
+  /// Taps a text, after scrolling to it.
+  Future<void> open(String text) async {
+    final target = find.text(text);
+    if (target.evaluate().isEmpty) {
+      await scrollUntilVisible(
+        target,
+        200,
+        scrollable: find
+            .byWidgetPredicate(
+              (item) =>
+                  item is Scrollable &&
+                  item.axisDirection == AxisDirection.down,
+            )
+            .last,
+      );
+    }
+    await ensureVisible(target.last);
+    await pumpAndSettle();
+    await tap(target.last);
+    await pumpAndSettle();
+  }
+}
+
+/// The phone's camera and files.
+class FakeFiles implements FileTools {
+  PickedFile? photo;
+  final List<String> opened = [];
+  bool cleared = false;
+
+  @override
+  Future<PickedFile?> takePhoto() async => photo;
+
+  @override
+  Future<PickedFile?> chooseFile() async => photo;
+
+  @override
+  Future<bool> open(Uint8List bytes, String name) async {
+    opened.add(name);
+    return true;
+  }
+
+  @override
+  Future<bool> save(Uint8List bytes, String name) async => true;
+
+  @override
+  Future<void> clear() async => cleared = true;
 }

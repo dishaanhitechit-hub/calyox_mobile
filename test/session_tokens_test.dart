@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:clayox_mobile/core/authentication/session_tokens.dart';
 import 'package:clayox_mobile/core/network/api_client.dart';
@@ -130,8 +131,33 @@ void main() {
     );
     expect(store.token, 'refresh-saved');
     expect(ended, isEmpty);
-    // One extra try, in case only the answer was lost.
-    expect(server.count('POST /api/auth/refresh'), 2);
+    expect(server.count('POST /api/auth/refresh'), 1);
+  });
+
+  test('a lost answer to a refresh does not sign the person out', () async {
+    final refresh = server.routes['POST /api/auth/refresh']!;
+    server.routes['POST /api/auth/refresh'] = (request) async {
+      await refresh(request);
+      return offline(request);
+    };
+    await expectLater(load(), throwsA(isA<ApiException>()));
+    expect(store.token, 'refresh-saved');
+
+    server.routes['POST /api/auth/refresh'] = refresh;
+    await load();
+    expect(ended, isEmpty);
+    expect(store.token, 'refresh-2');
+  });
+
+  test('a file is sent again after a refresh', () async {
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}/bill.txt')..writeAsStringSync('hello');
+    server.routes['POST /api/files'] = (_) => ok({'ok': true});
+    await load();
+    server.expireAccess();
+    await api.upload('/api/files', filePath: file.path, fileName: 'bill.txt');
+    expect(server.count('POST /api/files'), 2);
   });
 
   test('signing out during a refresh throws its new tokens away', () async {
@@ -184,6 +210,13 @@ void main() {
       expect(sent.last.headers['X-App-Version'], '1.2.3');
     },
   );
+
+  test('a request can name another company', () async {
+    context.companyId = 'a';
+    await api.get('/api/auth/me', (data) => data, companyId: 'b');
+    expect(server.last('GET /api/auth/me').headers['X-Company-Id'], 'b');
+    expect(context.companyId, 'a');
+  });
 
   test('public requests carry no token', () async {
     await load();

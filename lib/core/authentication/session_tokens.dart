@@ -6,9 +6,11 @@ import '../storage/session_store.dart';
 
 /// Holds the access token in memory and the refresh token in secure storage.
 ///
-/// Each refresh token works once, and using an old one more than 10 seconds
-/// later ends the session. So there is only ever one refresh at a time, and
-/// the new token is saved before anything uses it.
+/// Each refresh gives a new refresh token. The server accepts the old one only
+/// until the new access token is used, and ends the session after that. So
+/// there is only ever one refresh at a time, and the new token is saved before
+/// anything uses it. If the answer or the saving fails, the old token is still
+/// there and still works.
 class SessionTokens {
   SessionTokens(this._store, this._dio, this._context);
 
@@ -71,7 +73,7 @@ class SessionTokens {
 
     final Map<String, dynamic> data;
     try {
-      data = await _exchange(old);
+      data = await _post(old);
     } on ApiException catch (error) {
       if (error.kind != ApiErrorKind.unauthorized) rethrow;
       if (epoch == _epoch) await end(ApiException.sessionEnded);
@@ -84,26 +86,11 @@ class SessionTokens {
     return _access = data['access_token'] as String;
   }
 
-  /// If the answer gets lost, the server has already replaced the token. It
-  /// accepts the old one for 10 more seconds, so try again straight away.
-  Future<Map<String, dynamic>> _exchange(String token) async {
-    try {
-      return await _post(token);
-    } on ApiException catch (error) {
-      if (!error.isOffline) rethrow;
-      return _post(token);
-    }
-  }
-
   Future<Map<String, dynamic>> _post(String token) async {
     try {
       final response = await _dio.post<dynamic>(
         '/api/auth/refresh',
         data: {'refresh_token': token},
-        options: Options(
-          sendTimeout: const Duration(seconds: 6),
-          receiveTimeout: const Duration(seconds: 6),
-        ),
       );
       return (response.data as Map)['data'] as Map<String, dynamic>;
     } on Object catch (error) {

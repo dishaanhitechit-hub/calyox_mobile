@@ -70,9 +70,7 @@ void main() {
       422,
       'VALIDATION_ERROR',
       fields: {
-        'json': {
-          'email': ['Not a valid email address.'],
-        },
+        'email': ['Not a valid email address.'],
       },
     );
     await tester.pumpApp(server, store);

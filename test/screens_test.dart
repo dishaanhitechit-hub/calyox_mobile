@@ -21,20 +21,7 @@ void main() {
 
   setUp(() => server = FakeServer());
 
-  Future<void> open(WidgetTester tester, String text) async {
-    final target = find.text(text);
-    if (target.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        target,
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-    }
-    await tester.ensureVisible(target);
-    await tester.pumpAndSettle();
-    await tester.tap(target);
-    await tester.pumpAndSettle();
-  }
+  Future<void> open(WidgetTester tester, String text) => tester.open(text);
 
   group('dashboard', () {
     testWidgets('shows a few projects and leads to all of them', (

@@ -1,25 +1,34 @@
 import 'package:flutter/material.dart';
 
+enum Tone { plain, good, waiting, warning, bad }
+
 /// A small label such as "Inactive" or "This device".
 class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key});
+  const Tag(this.text, {this.tone = Tone.plain, super.key});
 
   final String text;
+  final Tone tone;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final (background, foreground) = switch (tone) {
+      Tone.plain => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
+      Tone.good => (colors.primaryContainer, colors.onPrimaryContainer),
+      Tone.waiting => (colors.secondaryContainer, colors.onSecondaryContainer),
+      Tone.warning => (colors.tertiaryContainer, colors.onTertiaryContainer),
+      Tone.bad => (colors.errorContainer, colors.onErrorContainer),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(6),
+        color: background,
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
         text,
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: theme.colorScheme.onSecondaryContainer,
-        ),
+        style: theme.textTheme.labelMedium?.copyWith(color: foreground),
       ),
     );
   }

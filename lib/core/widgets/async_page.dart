@@ -17,6 +17,7 @@ class AsyncPage<T> extends StatelessWidget {
     required this.onRefresh,
     required this.slivers,
     this.controller,
+    this.hasFloatingButton = false,
     super.key,
   });
 
@@ -24,6 +25,9 @@ class AsyncPage<T> extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final List<Widget> Function(T data) slivers;
   final ScrollController? controller;
+
+  /// Leaves room at the end, so that the button never covers the last item.
+  final bool hasFloatingButton;
 
   /// Errors are shown by the page itself, so the spinner only has to stop.
   Future<void> _refresh() async {
@@ -83,9 +87,11 @@ class AsyncPage<T> extends StatelessWidget {
                 ),
                 sliver: sliver,
               ),
-            const SliverSafeArea(
+            SliverSafeArea(
               top: false,
-              sliver: SliverToBoxAdapter(child: SizedBox(height: 16)),
+              sliver: SliverToBoxAdapter(
+                child: SizedBox(height: hasFloatingButton ? 96 : 16),
+              ),
             ),
           ],
         ),

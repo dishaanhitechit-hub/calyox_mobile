@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/authentication/auth_controller.dart';
 import '../../../core/authentication/auth_state.dart';
 import '../../../core/routing/guard.dart';
+import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 
@@ -47,15 +48,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with FormSubmit {
         formKey: formKey,
         error: formError,
         children: [
+          const Center(child: LogoMark(size: 48)),
+          const SizedBox(height: 16),
           Text(
             'Clayox',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
-            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall,
           ),
           const SizedBox(height: 4),
-          Text('Sign in to your account', style: theme.textTheme.bodyLarge),
+          Text(
+            'Sign in to your account',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 24),
           if (auth case SignedOut(:final message?) when formError == null) ...[
             NoticeBox(message),

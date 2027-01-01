@@ -2,16 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../modules/approvals/screens/cover_screen.dart';
+import '../../modules/approvals/screens/inbox_screen.dart';
+import '../../modules/approvals/screens/new_cover_screen.dart';
 import '../../modules/authentication/screens/forgot_password_screen.dart';
 import '../../modules/authentication/screens/login_screen.dart';
 import '../../modules/authentication/screens/splash_screen.dart';
 import '../../modules/companies/screens/company_screen.dart';
 import '../../modules/dashboard/screens/dashboard_screen.dart';
+import '../../modules/documents/data/document.dart';
+import '../../modules/documents/screens/document_screen.dart';
+import '../../modules/documents/screens/documents_screen.dart';
+import '../../modules/documents/screens/revision_screen.dart';
 import '../../modules/profile/screens/change_password_screen.dart';
 import '../../modules/profile/screens/devices_screen.dart';
 import '../../modules/profile/screens/profile_screen.dart';
 import '../../modules/projects/screens/project_screen.dart';
 import '../../modules/projects/screens/projects_screen.dart';
+import '../../modules/requisitions/screens/requisition_form_screen.dart';
 import '../authentication/auth_controller.dart';
 import '../widgets/home_shell.dart';
 import '../widgets/state_views.dart';
@@ -53,6 +61,64 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.home,
                 builder: (_, _) => const DashboardScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.approvals,
+                builder: (_, _) => const InboxScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'cover',
+                    parentNavigatorKey: root,
+                    builder: (_, _) => const CoverScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: root,
+                        builder: (_, _) => const NewCoverScreen(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.documents,
+                builder: (_, _) => const DocumentsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new-requisition',
+                    parentNavigatorKey: root,
+                    builder: (_, _) => const NewRequisitionScreen(),
+                  ),
+                  GoRoute(
+                    path: ':company/:type/:id',
+                    parentNavigatorKey: root,
+                    builder: (_, state) => DocumentScreen(_document(state)),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: root,
+                        builder: (_, state) =>
+                            EditRequisitionScreen(_document(state)),
+                      ),
+                      GoRoute(
+                        path: 'revisions/:number',
+                        parentNavigatorKey: root,
+                        builder: (_, state) => RevisionScreen(
+                          _document(state),
+                          int.tryParse(state.pathParameters['number']!) ?? 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -102,3 +168,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+DocumentRef _document(GoRouterState state) => (
+  companyId: state.pathParameters['company']!,
+  type: state.pathParameters['type']!,
+  id: state.pathParameters['id']!,
+);

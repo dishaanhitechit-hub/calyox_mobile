@@ -30,11 +30,35 @@ class Permissions {
   bool allows(String permission, {String? projectId}) =>
       company.contains(permission) ||
       (projects[projectId]?.contains(permission) ?? false);
+
+  /// In the whole company or in at least one project.
+  bool allowsAnywhere(String permission) =>
+      _all.any((keys) => keys.contains(permission));
+
+  /// Whether this person can be an approver at all.
+  bool get approvesSomething =>
+      _all.any((keys) => keys.any((key) => key.endsWith('.approve')));
+
+  Iterable<Set<String>> get _all => [company, ...projects.values];
 }
 
-final permissionsProvider = FutureProvider<Permissions>((ref) {
-  ref.requireScope();
-  return ref
-      .watch(apiClientProvider)
-      .get('/api/permissions/mine', Permissions.fromJson);
-});
+/// Kept per person and company, so that the rights in one company are never
+/// used in another while the new ones load. Invalidate this one to refresh.
+final permissionsOfProvider = FutureProvider.autoDispose
+    .family<Permissions, SessionScope>(
+      (ref, scope) => ref
+          .watch(apiClientProvider)
+          .get(
+            '/api/permissions/mine',
+            Permissions.fromJson,
+            companyId: scope.companyId,
+          ),
+    );
+
+/// The rights in the selected company.
+final permissionsProvider = Provider.autoDispose<AsyncValue<Permissions>>(
+  (ref) => switch (ref.watch(sessionScopeProvider)) {
+    final scope? => ref.watch(permissionsOfProvider(scope)),
+    null => const AsyncLoading(),
+  },
+);

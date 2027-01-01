@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/authentication/auth_controller.dart';
 import '../../../core/permissions/permissions.dart';
 import '../../../core/routing/guard.dart';
 import '../../../core/widgets/common.dart';
@@ -23,7 +24,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = projectListProvider(_search);
+    final scope = ref.watch(sessionScopeProvider);
+    if (scope == null) return const Scaffold();
+    final provider = projectListProvider((scope: scope, search: _search));
     final seesAll =
         ref.watch(permissionsProvider).value?.allows('projects.view') ?? false;
     return Scaffold(

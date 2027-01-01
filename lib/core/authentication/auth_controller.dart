@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../files/file_tools.dart';
 import '../network/api_exception.dart';
 import '../network/network_providers.dart';
 import '../network/request_context.dart';
@@ -149,6 +150,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   void _leave(String? message) {
+    unawaited(ref.read(fileToolsProvider).clear());
     _context.companyId = null;
     state = SignedOut(message: message);
   }

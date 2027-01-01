@@ -55,7 +55,7 @@ Dio _createDio(Ref ref) {
 final sessionTokensProvider = Provider(
   (ref) => SessionTokens(
     ref.watch(sessionStoreProvider),
-    _createDio(ref)..options.connectTimeout = const Duration(seconds: 6),
+    _createDio(ref),
     ref.watch(requestContextProvider),
   ),
 );

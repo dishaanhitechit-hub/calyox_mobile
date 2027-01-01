@@ -33,11 +33,21 @@ class ApiException implements Exception {
   /// The server's own code, such as `COMPANY_ACCESS_DENIED`.
   final String? code;
 
-  /// Messages per form field, such as `{'email': 'Not a valid email.'}`.
+  /// Messages per field, such as `{'email': 'Not a valid email.'}`. A line of
+  /// a list has its place in the name: `items.0.quantity`.
   final Map<String, String> fields;
 
   /// Helps support staff to find the request in the server log.
   final String? correlationId;
+
+  /// What the person looked at is not the latest any more. They must read it
+  /// again before they can go on.
+  bool get isOutdated => const {
+    'CONFLICT',
+    'REVISION_CHANGED',
+    'TASK_CLOSED',
+    'STATUS_NOT_ALLOWED',
+  }.contains(code);
 
   /// True when no answer came back at all.
   bool get isOffline =>
@@ -102,6 +112,7 @@ class ApiException implements Exception {
         'Something went wrong on the server. Please try again later.',
       ApiErrorKind.updateRequired =>
         'This version of the app is too old. Please update it.',
+      _ when status == 413 => 'This file is too large.',
       _ => null,
     };
     return ApiException(
@@ -109,7 +120,7 @@ class ApiException implements Exception {
       replaced ??
           (sent is String && sent.isNotEmpty ? sent : _defaultMessage(kind)),
       code: details['code'] is String ? details['code'] as String : null,
-      fields: _flatten(details['fields']),
+      fields: _fields(details['fields']),
       correlationId: details['correlation_id'] is String
           ? details['correlation_id'] as String
           : null,
@@ -150,27 +161,12 @@ class ApiException implements Exception {
         '${minutes == 1 ? 'one minute' : '$minutes minutes'}.';
   }
 
-  /// The server sends `{"email": [..]}` from its own rules, but
-  /// `{"json": {"email": [..]}}` when the request format is wrong.
-  static Map<String, String> _flatten(Object? fields) {
-    final result = <String, String>{};
-    void walk(Object? value, String path) {
-      switch (value) {
-        case Map():
-          value.forEach((key, inner) {
-            final outer = path.isEmpty && const {'json', 'query'}.contains(key);
-            walk(inner, outer ? '' : (path.isEmpty ? '$key' : '$path.$key'));
-          });
-        case List() when value.isNotEmpty:
-          result[path] = value.join(' ');
-        case String() when value.isNotEmpty:
-          result[path] = value;
-      }
-    }
-
-    walk(fields, '');
-    return result;
-  }
+  /// `{"email": [..], "items.0.quantity": [..]}`, one message per field.
+  static Map<String, String> _fields(Object? fields) => {
+    if (fields is Map)
+      for (final MapEntry(:key, :value) in fields.entries)
+        '$key': value is List ? value.join(' ') : '$value',
+  };
 
   @override
   String toString() => 'ApiException(${kind.name}, $code)';

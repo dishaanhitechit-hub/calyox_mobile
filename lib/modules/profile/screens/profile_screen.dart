@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/network/network_providers.dart';
 import '../../../core/routing/guard.dart';
 import '../../../core/widgets/async_page.dart';
+import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/common.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -66,12 +67,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         slivers: (me) => [
           SliverList.list(
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  me.fullName,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
+              const SizedBox(height: 8),
+              Row(
+                spacing: 12,
+                children: [
+                  Initials(me.fullName),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        me.fullName,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               Card(

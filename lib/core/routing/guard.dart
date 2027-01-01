@@ -1,3 +1,4 @@
+import '../../modules/documents/data/document.dart';
 import '../authentication/auth_state.dart';
 
 abstract final class Routes {
@@ -11,7 +12,22 @@ abstract final class Routes {
   static const changePassword = '/profile/password';
   static const devices = '/profile/devices';
 
+  static const approvals = '/approvals';
+  static const cover = '/approvals/cover';
+  static const newCover = '/approvals/cover/new';
+  static const documents = '/documents';
+  static const newRequisition = '/documents/new-requisition';
+
   static String project(String id) => '/projects/$id';
+
+  /// The company is in the address, because an approval can belong to another
+  /// company than the selected one.
+  static String document(DocumentRef document) =>
+      '/documents/${document.companyId}/${document.type}/${document.id}';
+  static String editDocument(DocumentRef document) =>
+      '${Routes.document(document)}/edit';
+  static String revision(DocumentRef document, int number) =>
+      '${Routes.document(document)}/revisions/$number';
 }
 
 const _entry = {Routes.splash, Routes.login, Routes.forgotPassword};
